@@ -84,9 +84,30 @@
 }
 @media(prefers-reduced-motion:reduce){.sidebar,.mobile-scrim,.mobile-dock{transition:none!important}}
 
+
+/* Local encrypted profile gate */
+body.local-locked{overflow:hidden}
+body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
+#localAuthGate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 70% -20%,rgba(24,91,132,.22),transparent 42%),#07111f;visibility:visible!important}
+#localAuthGate[hidden],#localSetupOverlay[hidden]{display:none!important}
+.local-auth-card{width:min(440px,100%);padding:28px;border:1px solid rgba(57,217,245,.25);border-radius:16px;background:linear-gradient(145deg,#112539,#091726);box-shadow:0 24px 80px #0008}
+.local-auth-brand{font:11px 'DM Mono';letter-spacing:2px;color:#39d9f5;margin-bottom:24px}
+.local-auth-card h1{font-size:25px;margin:8px 0}
+.local-auth-card p{color:#91aabc;font-size:11px;line-height:1.6}
+.local-auth-card label{display:grid;gap:7px;margin:13px 0;color:#a9bdcc;font-size:10px}
+.local-auth-card input:not([type=checkbox]){width:100%;padding:12px;border:1px solid rgba(91,188,225,.28);border-radius:8px;background:#071522;color:#e8f3fb;outline:none}
+.local-auth-card input:focus{border-color:#39d9f5}
+.local-auth-remember{display:flex!important;align-items:center;gap:9px!important}
+.local-auth-remember input{accent-color:#39d9f5}
+.local-auth-message{min-height:18px;color:#8da8b9;font-size:10px!important}
+.local-auth-message.error{color:#ff8791}.local-auth-message.success{color:#4ce0ae}
+.local-auth-card button{width:100%;margin-top:9px}
+.local-auth-switch{border:0;background:transparent;color:#39d9f5;font-size:10px}
+.local-setup-card{max-width:390px}
+
 </style>
 </head>
-<body>
+<body class="local-locked">
   <button id="installApp" class="install-app-btn" type="button" hidden>⬇ Instalar MAEL HUB</button>
   <style>
     .install-app-btn{position:fixed;right:14px;top:78px;z-index:100;border:1px solid rgba(57,217,245,.5);background:rgba(5,22,37,.96);color:#bdf7ff;border-radius:12px;padding:11px 14px;font:600 11px Manrope,Arial,sans-serif;box-shadow:0 0 22px #39d9f522;backdrop-filter:blur(12px)}
@@ -247,6 +268,31 @@
     </main>
   </div>
 
+
+  <section id="localAuthGate" aria-label="Acceso a NEXUS HUB">
+    <form class="local-auth-card" id="localAuthForm">
+      <div class="local-auth-brand">NEXUS HUB <span>·</span> LOCAL SECURITY</div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> PERFIL PERSONAL CIFRADO</div>
+      <h1 id="localAuthTitle">Crea tu perfil</h1>
+      <p id="localAuthDescription">Crea un usuario y una contraseña para proteger tu espacio personal en este dispositivo.</p>
+      <label>Usuario<input id="localAuthUsername" name="username" autocomplete="username" maxlength="24" required></label>
+      <label>Contraseña<input id="localAuthPassword" name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label id="localAuthConfirmWrap">Repite la contraseña<input id="localAuthConfirm" type="password" autocomplete="new-password" minlength="8"></label>
+      <label class="local-auth-remember"><input id="localAuthRemember" type="checkbox"> Recordar este dispositivo y entrar automáticamente</label>
+      <p id="localAuthMessage" class="local-auth-message" role="status" aria-live="polite"></p>
+      <button id="localAuthSubmit" class="primary-btn" type="submit">Crear perfil y entrar</button>
+      <button id="localAuthSwitch" class="local-auth-switch" type="button" hidden>Ya tienes un perfil? Iniciar sesión</button>
+    </form>
+  </section>
+  <section id="localSetupOverlay" hidden style="position:fixed;inset:0;z-index:10000;place-items:center;padding:22px;background:#020914d9">
+    <div class="local-auth-card local-setup-card">
+      <div class="local-auth-brand">NEXUS HUB · CONFIGURACIÓN INICIAL</div>
+      <h1>Tu espacio está listo</h1>
+      <p>Tu perfil se guarda cifrado en este dispositivo. Puedes empezar a organizar tus tareas, notas y proyectos.</p>
+      <button id="localSetupGo" class="primary-btn" type="button">Ir a configuración</button>
+      <button id="localSetupLater" class="local-auth-switch" type="button">Ahora no, entrar al panel</button>
+    </div>
+  </section>
   <div class="modal-backdrop" id="modalBackdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><span class="eyebrow">MAEL HUB / EDITOR</span><h2 id="modalTitle">Editar elemento</h2></div><button class="icon-btn" id="closeModal" aria-label="Cerrar">×</button></div><form id="modalForm"><div id="modalFields" class="modal-fields"></div><div class="modal-actions"><button type="button" class="secondary-btn" id="cancelModal">Cancelar</button><button type="submit" class="primary-btn">Guardar cambios</button></div></form></section></div>
 
   <button class="mai-float" id="maiFloat" title="Activar MAI · Alt + J" aria-label="Abrir asistente MAI"><span>✳</span><small>MAI</small></button>
@@ -254,9 +300,9 @@
   <div class="search-results" id="searchResults"></div>
   <aside class="mai-drawer" id="maiDrawer"><div class="mai-head"><div class="mai-avatar large">M<span></span></div><div><b>MAI</b><small>LOCAL COMMAND ASSISTANT</small></div><button class="icon-btn" id="closeMai">×</button></div><div class="mai-state"><span class="pulse"></span> SISTEMA LISTO <span class="mode-label">RULE-BASED</span></div><div class="mai-messages" id="maiMessages"><div class="mai-message bot"><b>MAI</b><p>Hola. Soy MAI, tu asistente local. Puedo consultar y modificar los datos guardados en MAEL HUB mediante comandos programados.</p><small>Prueba: «¿Qué deberes tengo pendientes?»</small></div></div><div class="mai-suggestions"><button data-command="¿Qué deberes tengo pendientes?">Deberes pendientes</button><button data-command="¿Cuándo es mi próximo examen?">Próximo examen</button><button data-command="Abre mi horario">Abrir horario</button></div><form id="maiForm" class="mai-input"><input id="maiInput" placeholder="Escribe un comando..." autocomplete="off"><button type="submit">➤</button></form><div class="mai-disclaimer">MAI funciona con reglas JavaScript locales. No es una IA conectada.</div></aside>
   <script>
-(() => {
+window.NEXUS_START_APP = () => {
 'use strict';
-const KEY='maelHubData_v1';
+const KEY='nexusHubActiveSessionData_v1';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,10);
 const today=()=>new Date().toISOString().slice(0,10);
@@ -266,8 +312,8 @@ const blankSchedule=()=>['Lunes','Martes','Miércoles','Jueves','Viernes'].map(d
 const defaults=()=>({profile:{username:'Usuario',city:''},appearance:{theme:'dark',accent:'cyan'},notifications:{tasks:true,exams:true,events:true},widgets:{welcome:true,weather:true,tasks:true,exams:true,agenda:true,quick:true,productivity:true,mai:true,level:true},widgetOrder:['welcome','weather','tasks','exams','agenda','quick','productivity','mai','level'],schedule:blankSchedule(),homework:[],exams:[],grades:[],tasks:[],goals:[],events:[],quickNotes:[],projects:[],snippets:[],ideas:[],tools:[],songs:[],playlists:[],notes:[],gamification:{xp:0,streak:0,lastActiveDate:'',activity:[],focusSessions:0}});
 let data=load(), modalSave=null;
 data.widgets={...defaults().widgets,...(data.widgets||{})};data.widgetOrder=Array.isArray(data.widgetOrder)?data.widgetOrder:defaults().widgetOrder;data.gamification={xp:0,streak:0,lastActiveDate:'',activity:[],focusSessions:0,...(data.gamification||{})};data.gamification.activity=Array.isArray(data.gamification.activity)?data.gamification.activity:[];
-function load(){try{return {...defaults(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return defaults()}}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));renderAll()}
+function load(){try{return {...defaults(),...JSON.parse(sessionStorage.getItem(KEY)||'{}')}}catch{return defaults()}}
+function save(){sessionStorage.setItem(KEY,JSON.stringify(data));renderAll();window.dispatchEvent(new Event('maelhub:datachange'))}
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;$('#toastStack').append(el);setTimeout(()=>el.remove(),3000)}
 function closeMobileMenu(){ $('#sidebar').classList.remove('mobile-open'); $('#mobileScrim')?.classList.remove('open'); document.body.classList.remove('menu-open'); }
 function openPage(page){$$('.page-view').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));$$('.nav-item[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$$('#mobileDock [data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('#pageName').textContent=({dashboard:'INICIO',instituto:'INSTITUTO',organizacion:'ORGANIZACIÓN',informatica:'INFORMÁTICA',musica:'MÚSICA',notas:'NOTAS Y ARCHIVOS',actividad:'CENTRO DE ACTIVIDAD',configuracion:'CONFIGURACIÓN'})[page]||page.toUpperCase();closeMobileMenu();window.scrollTo({top:0,behavior:'smooth'})}
@@ -363,10 +409,10 @@ $('#quickMai').onclick=$('#openMai').onclick=openMai;$('#closeMai').onclick=()=>
 $('#maiForm').onsubmit=e=>{e.preventDefault();sendMai($('#maiInput').value);$('#maiInput').value=''};
 $$('[data-command]').forEach(b=>b.onclick=()=>sendMai(b.dataset.command));
 $('#globalSearch').oninput=e=>globalSearch(e.target.value);$('#globalSearch').onkeydown=e=>{if(e.key==='Escape')$('#searchResults').classList.remove('open')};document.addEventListener('click',e=>{if(!e.target.closest('.global-search')&&!e.target.closest('.search-results'))$('#searchResults').classList.remove('open')});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#globalSearch').focus()}if(e.key==='Escape'){closeModal();$('#maiDrawer').classList.remove('open')}});
-updateStreak();localStorage.setItem(KEY,JSON.stringify(data));// Dashboard widgets can be reordered by dragging their cards.
+updateStreak();sessionStorage.setItem(KEY,JSON.stringify(data));// Dashboard widgets can be reordered by dragging their cards.
 const dashboardGrid=$('#dashboardGrid');let draggedWidget=null;
 dashboardGrid.addEventListener('dragstart',e=>{const card=e.target.closest('[data-widget]');if(!card)return;draggedWidget=card;card.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',card.dataset.widget)});
-dashboardGrid.addEventListener('dragend',()=>{if(draggedWidget)draggedWidget.classList.remove('dragging');draggedWidget=null;data.widgetOrder=[...dashboardGrid.querySelectorAll('[data-widget]')].map(x=>x.dataset.widget);localStorage.setItem(KEY,JSON.stringify(data))});
+dashboardGrid.addEventListener('dragend',()=>{if(draggedWidget)draggedWidget.classList.remove('dragging');draggedWidget=null;data.widgetOrder=[...dashboardGrid.querySelectorAll('[data-widget]')].map(x=>x.dataset.widget);sessionStorage.setItem(KEY,JSON.stringify(data))});
 dashboardGrid.addEventListener('dragover',e=>{e.preventDefault();const target=e.target.closest('[data-widget]');if(!target||!draggedWidget||target===draggedWidget)return;const r=target.getBoundingClientRect();const after=(e.clientY-r.top)/r.height>.5;dashboardGrid.insertBefore(draggedWidget,after?target.nextSibling:target)});
 $$('#dashboardGrid [data-widget]').forEach(card=>card.draggable=true);
 // MAEL HUB 2.0: persistent assistant launcher, command palette and focus timer
@@ -384,8 +430,9 @@ globalSearch=function(q){baseGlobalSearch(q);const box=$('#searchResults');if(!q
 document.addEventListener('keydown',e=>{if(e.altKey&&e.key.toLowerCase()==='j'){e.preventDefault();openMai()}});
 paintFocus();
 updateClock();setInterval(updateClock,1000);renderAll();if(data.profile.city)weather();
-})();
+};
   </script>
+<script src="./local-profile.js"></script>
 <script>
 // Instalación de MAEL HUB como aplicación (PWA). Los datos siguen guardándose localmente.
 (()=>{
