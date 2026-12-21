@@ -298,7 +298,15 @@
         profiles.push(profile);
         saveProfiles(profiles);
 
-        // The old unencrypted store is removed only after the encrypted copy exists.
+        // Verify the stored ciphertext can be read and decrypted before touching legacy data.
+        const verifiedProfile = getProfiles().find(item => item.id === profile.id);
+        if (!verifiedProfile) throw new Error('No se pudo verificar el perfil guardado. Los datos anteriores siguen intactos.');
+        const verifiedData = JSON.parse(await decryptText(verifiedProfile, key));
+        if (JSON.stringify(verifiedData) !== JSON.stringify(initialData)) {
+          throw new Error('La comprobación de los datos cifrados no coincide. Los datos anteriores siguen intactos.');
+        }
+
+        // Remove the old unencrypted store only after the encrypted copy has been verified.
         if (profiles.length === 1 && localStorage.getItem(LEGACY_KEY) !== null) {
           localStorage.removeItem(LEGACY_KEY);
         }
