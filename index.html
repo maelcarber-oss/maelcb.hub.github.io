@@ -284,7 +284,15 @@ body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
       <button id="localAuthSwitch" class="local-auth-switch" type="button" hidden>Ya tienes un perfil? Iniciar sesión</button>
     </form>
   </section>
-  <section id="localSetupOverlay" hidden></section>
+  <section id="localSetupOverlay" hidden style="position:fixed;inset:0;z-index:10000;place-items:center;padding:22px;background:#020914d9">
+    <div class="local-auth-card local-setup-card">
+      <div class="local-auth-brand">NEXUS HUB · CONFIGURACIÓN INICIAL</div>
+      <h1>Tu espacio está listo</h1>
+      <p>Tu perfil se guarda cifrado en este dispositivo. Puedes empezar a organizar tus tareas, notas y proyectos.</p>
+      <button id="localSetupGo" class="primary-btn" type="button">Ir a configuración</button>
+      <button id="localSetupLater" class="local-auth-switch" type="button">Ahora no, entrar al panel</button>
+    </div>
+  </section>
   <div class="modal-backdrop" id="modalBackdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><span class="eyebrow">MAEL HUB / EDITOR</span><h2 id="modalTitle">Editar elemento</h2></div><button class="icon-btn" id="closeModal" aria-label="Cerrar">×</button></div><form id="modalForm"><div id="modalFields" class="modal-fields"></div><div class="modal-actions"><button type="button" class="secondary-btn" id="cancelModal">Cancelar</button><button type="submit" class="primary-btn">Guardar cambios</button></div></form></section></div>
 
   <button class="mai-float" id="maiFloat" title="Activar MAI · Alt + J" aria-label="Abrir asistente MAI"><span>✳</span><small>MAI</small></button>
