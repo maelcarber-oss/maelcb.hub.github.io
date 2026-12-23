@@ -133,6 +133,7 @@ body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
       <div class="sidebar-bottom">
         <div class="system-card"><span class="pulse"></span><div><b>SISTEMA OPERATIVO</b><small>Todos los módulos activos</small></div></div>
         <button class="nav-item" data-page="configuracion"><i>⚙</i><span>Configuración</span></button>
+        <button class="nav-item" data-page="acerca"><i>ⓘ</i><span>Acerca de</span></button>
         <div class="sidebar-foot">NEXUS HUB <span>v2.0.0</span></div>
       </div>
     </aside>
@@ -264,6 +265,52 @@ body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
         <article class="panel achievements-panel"><div class="section-head"><div><h2>Logros</h2><p class="muted">Pequeños hitos que reconocen tu constancia.</p></div><span class="tiny-status">ACHIEVEMENTS</span></div><div class="achievement-grid" id="achievementGrid"></div></article>
       </section>
 
+      <section class="page-view" id="page-acerca">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> NEXUS LABS / ABOUT</div>
+            <h1>Acerca de NEXUS HUB</h1>
+            <p class="muted">Tecnología útil para organizar tu día, estudiar y desarrollar tus ideas.</p>
+          </div>
+          <span class="live-tag"><i></i> PRODUCTO NEXUS LABS</span>
+        </div>
+        <article class="panel welcome-panel" style="grid-column:1/-1">
+          <div class="welcome-content">
+            <div>
+              <div class="eyebrow">NEXUS LABS PRESENTS</div>
+              <h2 style="margin-top:12px">NEXUS HUB</h2>
+              <p>Tu espacio digital de organización y productividad.</p>
+              <div class="welcome-meta"><span>PRODUCTO <b>NEXUS LABS</b></span><span>VERSIÓN <b>2.0.0</b></span></div>
+            </div>
+            <div class="reactor" aria-hidden="true"><div class="reactor-core">NX</div></div>
+          </div>
+        </article>
+        <div class="card-grid" style="margin-top:14px">
+          <article class="info-card">
+            <div class="panel-kicker">01 / PROPÓSITO</div>
+            <h3>Un centro de control personal</h3>
+            <p>NEXUS HUB reúne herramientas para gestionar tareas, estudios, notas, proyectos y actividad desde un único espacio.</p>
+          </article>
+          <article class="info-card">
+            <div class="panel-kicker">02 / PRIVACIDAD</div>
+            <h3>Tus datos, bajo tu control</h3>
+            <p>Esta versión utiliza perfiles locales protegidos en el dispositivo. Antes de publicar servicios online, se explicará claramente qué datos se usan y cómo se gestionan.</p>
+          </article>
+          <article class="info-card">
+            <div class="panel-kicker">03 / DESARROLLO</div>
+            <h3>En evolución</h3>
+            <p>NEXUS HUB se desarrolla por fases. Las funciones de sincronización entre dispositivos y los servicios online se incorporarán y probarán antes de su lanzamiento.</p>
+          </article>
+        </div>
+        <article class="panel" style="margin-top:14px">
+          <div class="section-head">
+            <div><h2>NEXUS LABS</h2><p class="muted">Tecnología, software y experiencias digitales.</p></div>
+            <span class="tiny-status">PRODUCT STUDIO</span>
+          </div>
+          <p class="muted" style="line-height:1.8">NEXUS LABS es la marca responsable de NEXUS HUB. Esta página identifica el producto y su equipo de desarrollo sin publicar datos personales de sus integrantes.</p>
+        </article>
+      </section>
+
       <footer class="app-footer"><span>NEXUS HUB <b>·</b> PERSONAL CONTROL SYSTEM</span><span>LOCAL INSTANCE <i class="pulse"></i></span></footer>
     </main>
   </div>
@@ -316,7 +363,7 @@ function load(){try{return {...defaults(),...JSON.parse(sessionStorage.getItem(K
 function save(){sessionStorage.setItem(KEY,JSON.stringify(data));renderAll();window.dispatchEvent(new Event('maelhub:datachange'))}
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;$('#toastStack').append(el);setTimeout(()=>el.remove(),3000)}
 function closeMobileMenu(){ $('#sidebar').classList.remove('mobile-open'); $('#mobileScrim')?.classList.remove('open'); document.body.classList.remove('menu-open'); }
-function openPage(page){$$('.page-view').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));$$('.nav-item[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$$('#mobileDock [data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('#pageName').textContent=({dashboard:'INICIO',instituto:'INSTITUTO',organizacion:'ORGANIZACIÓN',informatica:'INFORMÁTICA',musica:'MÚSICA',notas:'NOTAS Y ARCHIVOS',actividad:'CENTRO DE ACTIVIDAD',configuracion:'CONFIGURACIÓN'})[page]||page.toUpperCase();closeMobileMenu();window.scrollTo({top:0,behavior:'smooth'})}
+function openPage(page){$$('.page-view').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));$$('.nav-item[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$$('#mobileDock [data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('#pageName').textContent=({dashboard:'INICIO',instituto:'INSTITUTO',organizacion:'ORGANIZACIÓN',informatica:'INFORMÁTICA',musica:'MÚSICA',notas:'NOTAS Y ARCHIVOS',actividad:'CENTRO DE ACTIVIDAD',configuracion:'CONFIGURACIÓN',acerca:'ACERCA DE'})[page]||page.toUpperCase();closeMobileMenu();window.scrollTo({top:0,behavior:'smooth'})}
 function tab(group,name){const root=group==='instituto'?'page-instituto':'page-informatica';$(`#${root} .tab-bar`).querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));$(`#${root}`).querySelectorAll('.tab-content').forEach(x=>x.classList.toggle('active',x.id==='tab-'+name))}
 function modal(title,fields,initial,onSave){$('#modalTitle').textContent=title;$('#modalFields').innerHTML=fields.map(f=>fieldHTML(f,initial?.[f.name])).join('');modalSave=onSave;$('#modalBackdrop').classList.add('open')}
 function fieldHTML(f,v){let val=v??f.value??'';let html='';if(f.type==='textarea')html=`<textarea name="${f.name}" ${f.required?'required':''} placeholder="${esc(f.placeholder||'')}">${esc(val)}</textarea>`;else if(f.type==='select')html=`<select name="${f.name}" ${f.required?'required':''}>${f.options.map(o=>`<option value="${esc(o)}" ${String(val)===String(o)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;else html=`<input name="${f.name}" type="${f.type||'text'}" value="${esc(val)}" ${f.required?'required':''} placeholder="${esc(f.placeholder||'')}" ${f.step?`step="${f.step}"`:''}>`;return `<label class="field ${f.full?'full':''}">${esc(f.label)}${html}</label>`}
