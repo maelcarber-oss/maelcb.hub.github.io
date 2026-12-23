@@ -552,6 +552,34 @@ function validBackup(parsed){
   if(parsed.gamification?.activity!==undefined&&!Array.isArray(parsed.gamification.activity))return false;
   return true;
 }
+function normalizeSyncSnapshot(parsed){
+  const base=defaults();
+  const next={...base,...parsed};
+  next.profile={...base.profile,...parsed.profile};
+  next.appearance={...base.appearance,...(parsed.appearance||{})};
+  next.notifications={...base.notifications,...(parsed.notifications||{})};
+  next.widgets={...base.widgets,...(parsed.widgets||{})};
+  next.widgetOrder=Array.isArray(parsed.widgetOrder)?parsed.widgetOrder:base.widgetOrder;
+  next.gamification={...base.gamification,...(parsed.gamification||{})};
+  next.gamification.activity=Array.isArray(next.gamification.activity)?next.gamification.activity:[];
+  return next;
+}
+// Bridge used by the encrypted local vault and NEXUS SYNC.
+// It exposes app data only after the local profile has been unlocked.
+window.NEXUS_APP_STORE=Object.freeze({
+  getSnapshot(){return JSON.parse(JSON.stringify(data))},
+  replaceSnapshot(snapshot){
+    let serialized;
+    try{serialized=JSON.stringify(snapshot)}catch{throw new Error('Los datos recibidos no se pueden leer.')}
+    if(typeof serialized!=='string'||serialized.length>10*1024*1024)throw new Error('La copia supera el límite permitido.');
+    let parsed;
+    try{parsed=JSON.parse(serialized)}catch{throw new Error('La copia recibida no es válida.')}
+    if(!validBackup(parsed))throw new Error('La estructura de la copia no es compatible con NEXUS HUB.');
+    data=normalizeSyncSnapshot(parsed);
+    save();
+    return {ok:true};
+  }
+});
 function importData(file){
   if(!file)return;
   if(file.size>10*1024*1024){toast('El archivo supera el límite de 10 MB.');return;}
