@@ -405,12 +405,36 @@
     location.reload();
   }
 
-  window.NEXUS_PROFILE_STORE = {
+  async function getSyncSnapshot() {
+    if (!current) throw new Error('Abre primero tu perfil local.');
+    await writeQueue;
+    if (!window.NEXUS_APP_STORE?.getSnapshot) {
+      throw new Error('El espacio de NEXUS HUB todavía no está preparado.');
+    }
+    return window.NEXUS_APP_STORE.getSnapshot();
+  }
+
+  async function replaceSyncSnapshot(snapshot) {
+    if (!current) throw new Error('Abre primero tu perfil local.');
+    if (!window.NEXUS_APP_STORE?.replaceSnapshot) {
+      throw new Error('El espacio de NEXUS HUB todavía no está preparado.');
+    }
+    const result = window.NEXUS_APP_STORE.replaceSnapshot(snapshot);
+    // save() emits maelhub:datachange; wait until the encrypted local vault is updated.
+    await writeQueue;
+    return result;
+  }
+
+  window.NEXUS_PROFILE_STORE = Object.freeze({
+    version: 1,
     get username() { return current?.profile.username || 'Perfil local'; },
+    get isUnlocked() { return Boolean(current); },
+    getSnapshot: getSyncSnapshot,
+    replaceSnapshot: replaceSyncSnapshot,
     persist: data => persistSnapshot(data),
     logout,
     deleteCurrent
-  };
+  });
 
   $('localAuthForm').addEventListener('submit', createOrLogin);
   $('localAuthSwitch').addEventListener('click', () => setMode(mode === 'create' ? 'login' : 'create'));
