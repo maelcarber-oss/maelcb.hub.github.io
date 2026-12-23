@@ -599,18 +599,58 @@ updateClock();setInterval(updateClock,1000);renderAll();if(data.profile.city)wea
   let installPrompt=null;
   const btn=document.getElementById('installApp');
   const standalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
-  if(standalone) return;
+  if(!btn || standalone) return;
+
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+    window.addEventListener('load',()=>{
+      navigator.serviceWorker.register('./sw.js').catch(error=>{
+        console.warn('NEXUS HUB: no se pudo registrar el modo offline.',error);
+      });
+    },{once:true});
   }
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;btn.hidden=false;});
-  btn.addEventListener('click',async()=>{
-    if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;btn.hidden=true;return;}
-    alert('Para añadir NEXUS HUB a tu móvil: pulsa Compartir en el navegador y elige «Añadir a pantalla de inicio» (iPhone) o «Instalar aplicación» (Android/Chrome).');
+
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    installPrompt=event;
+    btn.hidden=false;
   });
-  window.addEventListener('appinstalled',()=>{btn.hidden=true;installPrompt=null;});
-  // En iPhone/iPad el navegador no ofrece el evento de instalación; se muestra una ayuda sencilla.
-  if(/iphone|ipad|ipod/i.test(navigator.userAgent)){btn.hidden=false;}
+
+  btn.addEventListener('click',async()=>{
+    if(installPrompt){
+      const promptEvent=installPrompt;
+      installPrompt=null;
+      try{
+        await promptEvent.prompt();
+        const choice=await promptEvent.userChoice;
+        if(choice && choice.outcome==='accepted') btn.hidden=true;
+        else btn.hidden=false;
+      }catch(error){
+        console.warn('NEXUS HUB: no se pudo abrir el instalador.',error);
+        btn.hidden=false;
+        showInstallHelp();
+      }
+      return;
+    }
+    showInstallHelp();
+  });
+
+  function showInstallHelp(){
+    const ua=navigator.userAgent;
+    let message='Abre el menú de tu navegador y busca «Instalar aplicación» o «Añadir a pantalla de inicio».';
+    if(/iphone|ipad|ipod/i.test(ua)){
+      message='En Safari: pulsa Compartir y después «Añadir a pantalla de inicio».';
+    }else if(/android/i.test(ua)){
+      message='En Chrome para Android: abre el menú ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio».';
+    }
+    alert('Instalar NEXUS HUB\n\n'+message);
+  }
+
+  window.addEventListener('appinstalled',()=>{
+    btn.hidden=true;
+    installPrompt=null;
+  });
+  // Safari en iPhone/iPad no ofrece beforeinstallprompt: mostramos instrucciones manuales.
+  if(/iphone|ipad|ipod/i.test(navigator.userAgent)) btn.hidden=false;
 })();
 </script>
 </body>
