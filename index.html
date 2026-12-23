@@ -422,7 +422,7 @@ function globalSearch(q){let box=$('#searchResults');if(!q.trim()){box.classList
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`nexus-hub-backup-${today()}.json`;a.click();URL.revokeObjectURL(url);toast('Copia de seguridad exportada.')}
 function importData(file){let r=new FileReader();r.onload=()=>{try{let parsed=JSON.parse(r.result);if(!parsed||typeof parsed!=='object'||!parsed.profile||!parsed.schedule)throw Error();if(!confirm('ATENCIÓN: Se borrarán y reemplazarán todos tus datos en este dispositivo por los del archivo seleccionado. Esta acción no se puede deshacer. ¿Quieres continuar?'))return;data={...defaults(),...parsed};data.widgets={...defaults().widgets,...(parsed.widgets||{})};data.widgetOrder=Array.isArray(parsed.widgetOrder)?parsed.widgetOrder:defaults().widgetOrder;data.gamification={...defaults().gamification,...(parsed.gamification||{})};save();toast('Datos importados correctamente.')}catch{toast('Archivo JSON no válido para NEXUS HUB.')}};r.readAsText(file)}
 // Navigation and tabs
-$('#mainNav').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)openPage(b.dataset.page)});
+$('#sidebar').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)openPage(b.dataset.page)});
 $$('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
 $('#collapseSidebar').onclick=()=>document.body.classList.toggle('collapsed');
 function toggleMobileMenu(){const opening=!$('#sidebar').classList.contains('mobile-open');$('#sidebar').classList.toggle('mobile-open',opening);$('#mobileScrim').classList.toggle('open',opening);document.body.classList.toggle('menu-open',opening)}
