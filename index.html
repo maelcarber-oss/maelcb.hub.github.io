@@ -163,6 +163,62 @@ body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
     }
   </style>
 
+
+  <style id="nexus-responsive-components">
+    /* Cards, lists and forms: prevent content from forcing the layout wider than its viewport. */
+    .card-grid,.card-grid.compact,.stats-strip,.two-col,.settings-grid,.tool-grid,
+    .activity-layout,.achievement-grid { min-width:0; }
+    .card-grid > *, .stats-strip > *, .two-col > *, .settings-grid > *,
+    .tool-grid > *, .info-card, .settings-card, .panel { min-width:0; }
+    .info-card h3,.info-card p,.data-main,.data-main b,.data-main small,
+    .tool-link,.tool-link b,.tool-link small { overflow-wrap:anywhere; }
+    .tab-bar { min-width:0; max-width:100%; overscroll-behavior-x:contain; scrollbar-width:thin; }
+    .inline-actions,.card-actions,.row-actions { flex-wrap:wrap; }
+    .field,.modal-fields > *, .settings-card { min-width:0; }
+    .field input,.field select,.field textarea,.settings-card input,
+    .settings-card select,.settings-card textarea { max-width:100%; min-width:0; }
+    .modal-fields { min-width:0; }
+    .data-row { min-width:0; }
+    .row-date { flex:none; }
+    @media (min-width:761px) and (max-width:1100px) {
+      .card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .card-grid.compact { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .stats-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .two-col { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .tool-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .settings-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .modal-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .day-period { padding:8px; }
+      .day-head { padding:10px 8px; }
+    }
+    @media (max-width:760px) {
+      .card-grid,.card-grid.compact,.settings-grid,.two-col,.activity-layout {
+        grid-template-columns:minmax(0,1fr)!important;
+      }
+      .stats-strip { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .stats-strip>div { padding:11px; }
+      .stats-strip b { font-size:19px; }
+      .data-row { align-items:flex-start; flex-wrap:wrap; gap:8px; }
+      .data-main { flex:1 1 calc(100% - 34px); }
+      .row-date { margin-left:26px; }
+      .row-actions { margin-left:auto; }
+      .card-actions { gap:10px; }
+      .section-head > * { min-width:0; max-width:100%; }
+      .inline-actions { width:100%; }
+      .inline-actions button { flex:1 1 auto; }
+      .modal-fields { grid-template-columns:minmax(0,1fr)!important; }
+      .field.full { grid-column:auto; }
+      .search-field input { width:min(55vw,240px); }
+    }
+    @media (max-width:430px) {
+      .stats-strip { grid-template-columns:minmax(0,1fr); }
+      .data-row { padding:10px; }
+      .row-date { margin-left:0; }
+      .section-head { align-items:stretch; }
+      .inline-actions button { flex:1 1 100%; }
+    }
+  </style>
+
 </head>
 <body class="local-locked">
   <button id="installApp" class="install-app-btn" type="button" hidden>⬇ Instalar NEXUS HUB</button>
