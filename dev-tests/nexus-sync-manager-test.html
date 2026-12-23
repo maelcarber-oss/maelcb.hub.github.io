@@ -17,7 +17,8 @@
   <button id="run">Ejecutar pruebas</button>
   <pre id="result">Preparado.</pre>
   <script>
-    let localData={profile:{username:'Demo'},schedule:[],tasks:[{title:'Tarea privada de prueba'}],exams:[]};
+    const initialDemoData=()=>({profile:{username:'Demo'},schedule:[],tasks:[{title:'Tarea privada de prueba'}],exams:[]});
+    let localData=initialDemoData();
     let cloudRecord=null;
     window.NEXUS_PROFILE_STORE={
       isUnlocked:true,
@@ -45,6 +46,9 @@
     const log=message=>output.textContent+='\n'+message;
     const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     document.getElementById('run').addEventListener('click',async()=>{
+      // Reset only the in-memory test doubles before every run.
+      localData=initialDemoData();
+      cloudRecord=null;
       output.textContent='Iniciando pruebas…';
       try{
         const manager=window.NEXUS_SYNC_MANAGER;
