@@ -35,6 +35,28 @@
         const restored = await NEXUS_SYNC_CRYPTO.decryptSnapshot(first, passphrase);
         if (JSON.stringify(restored) !== JSON.stringify(demo)) throw new Error('Los datos recuperados no coinciden.');
         log('✓ Los datos se descifran correctamente.');
+        const unicodeDemo = { title:'Prueba ñ, á, € y 🚀', nested:{ enabled:true, count:3 } };
+        const unicodeEnvelope = await NEXUS_SYNC_CRYPTO.encryptSnapshot(unicodeDemo, passphrase, first.salt);
+        const unicodeRestored = await NEXUS_SYNC_CRYPTO.decryptSnapshot(unicodeEnvelope, passphrase);
+        if (JSON.stringify(unicodeRestored) !== JSON.stringify(unicodeDemo)) throw new Error('Fallo: los caracteres especiales no se conservan.');
+        log('✓ Se conservan tildes, símbolos, emoji y datos anidados.');
+        if (first.salt !== second.salt) throw new Error('Fallo: la sal cambió al reutilizarla.');
+        log('✓ La misma sal se conserva entre cifrados de la misma cuenta.');
+        let badSaltRejected = false;
+        try { await NEXUS_SYNC_CRYPTO.encryptSnapshot(demo, passphrase, 'sal-no-valida'); }
+        catch { badSaltRejected = true; }
+        if (!badSaltRejected) throw new Error('Fallo: se aceptó una sal mal formada.');
+        log('✓ Una sal mal formada es rechazada.');
+        let badVersionRejected = false;
+        try { await NEXUS_SYNC_CRYPTO.decryptSnapshot({...first, version:999}, passphrase); }
+        catch { badVersionRejected = true; }
+        if (!badVersionRejected) throw new Error('Fallo: se aceptó una versión desconocida.');
+        log('✓ Una versión de paquete desconocida es rechazada.');
+        let shortCipherRejected = false;
+        try { await NEXUS_SYNC_CRYPTO.decryptSnapshot({...first, ciphertext:'AQID'}, passphrase); }
+        catch { shortCipherRejected = true; }
+        if (!shortCipherRejected) throw new Error('Fallo: se aceptó un cifrado demasiado corto.');
+        log('✓ Un paquete truncado es rechazado.');
         let rejected = false;
         try { await NEXUS_SYNC_CRYPTO.decryptSnapshot(first, 'OTRA-clave-incorrecta-2026'); }
         catch { rejected = true; }
