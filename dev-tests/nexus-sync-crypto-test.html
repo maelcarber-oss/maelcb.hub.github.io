@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NEXUS SYNC · Pruebas de cifrado</title>
+  <style>
+    body{margin:0;padding:28px;background:#07111f;color:#e8f3fb;font:15px system-ui;max-width:760px;margin-inline:auto}
+    h1{color:#39d9f5}p{color:#9bb0c2;line-height:1.6}
+    button{padding:12px 18px;border:1px solid #39d9f5;border-radius:8px;background:#103047;color:#e8f3fb;font-weight:700;cursor:pointer}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1d30;border:1px solid #24445b;border-radius:9px;padding:15px;min-height:120px}
+  </style>
+</head>
+<body>
+  <h1>NEXUS SYNC / CRYPTO TEST</h1>
+  <p>Esta página comprueba el cifrado en este navegador. Solo usa datos ficticios y no se conecta a internet ni a Supabase.</p>
+  <button id="run">Ejecutar pruebas</button>
+  <pre id="result">Preparado.</pre>
+  <script src="../nexus-sync-crypto.js"></script>
+  <script>
+    const output = document.getElementById('result');
+    const log = message => output.textContent += '\n' + message;
+    document.getElementById('run').addEventListener('click', async () => {
+      output.textContent = 'Iniciando pruebas…';
+      try {
+        if (!window.NEXUS_SYNC_CRYPTO) throw new Error('No se ha cargado el módulo.');
+        const demo = { tasks:[{title:'Tarea de prueba'}], exams:[{title:'Examen ficticio'}] };
+        const passphrase = 'DEMO-clave-larga-no-reutilizar-2026';
+        const first = await NEXUS_SYNC_CRYPTO.encryptSnapshot(demo, passphrase);
+        const second = await NEXUS_SYNC_CRYPTO.encryptSnapshot(demo, passphrase, first.salt);
+        if (first.ciphertext === second.ciphertext || first.iv === second.iv) {
+          throw new Error('Fallo: el cifrado reutilizó valores aleatorios.');
+        }
+        log('✓ Cada cifrado genera un IV nuevo.');
+        const restored = await NEXUS_SYNC_CRYPTO.decryptSnapshot(first, passphrase);
+        if (JSON.stringify(restored) !== JSON.stringify(demo)) throw new Error('Los datos recuperados no coinciden.');
+        log('✓ Los datos se descifran correctamente.');
+        let rejected = false;
+        try { await NEXUS_SYNC_CRYPTO.decryptSnapshot(first, 'OTRA-clave-incorrecta-2026'); }
+        catch { rejected = true; }
+        if (!rejected) throw new Error('Fallo: se aceptó una clave incorrecta.');
+        log('✓ Una clave incorrecta es rechazada.');
+        const damaged = {...first, ciphertext:first.ciphertext.slice(0,-4)+'AAAA'};
+        let tamperRejected = false;
+        try { await NEXUS_SYNC_CRYPTO.decryptSnapshot(damaged, passphrase); }
+        catch { tamperRejected = true; }
+        if (!tamperRejected) throw new Error('Fallo: se aceptó un paquete manipulado.');
+        log('✓ Un paquete manipulado es rechazado.');
+        log('\nRESULTADO: todas las pruebas han pasado. No se ha enviado nada a internet.');
+      } catch (error) {
+        log('\nERROR: ' + (error.message || error));
+      }
+    });
+  </script>
+</body>
+</html>
