@@ -256,13 +256,13 @@ body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
       <button type="button" data-page="instituto" aria-label="Instituto"><b>▤</b><span>Instituto</span></button>
       <button type="button" data-page="organizacion" aria-label="Organización"><b>◷</b><span>Agenda</span></button>
       <button type="button" data-page="informatica" aria-label="Informática"><b>⌘</b><span>Proyectos</span></button>
-      <button type="button" id="mobileMore" aria-label="Más secciones"><b>☰</b><span>Más</span></button>
+      <button type="button" id="mobileMore" aria-label="Más secciones" aria-controls="sidebar" aria-expanded="false"><b>☰</b><span>Más</span></button>
     </nav>
 
     <main class="main-area">
       <header class="topbar">
-        <button class="icon-btn mobile-menu" id="mobileMenu" aria-label="Abrir menú">☰</button>
-        <button class="icon-btn collapse-btn" id="collapseSidebar" title="Contraer menú">⇤</button>
+        <button class="icon-btn mobile-menu" id="mobileMenu" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button>
+        <button class="icon-btn collapse-btn" id="collapseSidebar" title="Contraer menú" aria-controls="sidebar" aria-expanded="true">⇤</button>
         <div class="breadcrumb"><span>NEXUS HUB</span><b>/</b><strong id="pageName">INICIO</strong></div>
         <div class="top-actions">
           <label class="global-search"><span>⌕</span><input id="globalSearch" placeholder="Buscar en NEXUS HUB..." autocomplete="off"><kbd>CTRL K</kbd></label>
@@ -475,9 +475,9 @@ data.widgets={...defaults().widgets,...(data.widgets||{})};data.widgetOrder=Arra
 function load(){try{return {...defaults(),...JSON.parse(sessionStorage.getItem(KEY)||'{}')}}catch{return defaults()}}
 function save(){sessionStorage.setItem(KEY,JSON.stringify(data));renderAll();window.dispatchEvent(new Event('maelhub:datachange'))}
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;$('#toastStack').append(el);setTimeout(()=>el.remove(),3000)}
-function closeMobileMenu(){ $('#sidebar').classList.remove('mobile-open'); $('#mobileScrim')?.classList.remove('open'); document.body.classList.remove('menu-open'); }
-function openPage(page){$$('.page-view').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));$$('.nav-item[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$$('#mobileDock [data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('#pageName').textContent=({dashboard:'INICIO',instituto:'INSTITUTO',organizacion:'ORGANIZACIÓN',informatica:'INFORMÁTICA',musica:'MÚSICA',notas:'NOTAS Y ARCHIVOS',actividad:'CENTRO DE ACTIVIDAD',configuracion:'CONFIGURACIÓN',acerca:'ACERCA DE'})[page]||page.toUpperCase();closeMobileMenu();window.scrollTo({top:0,behavior:'smooth'})}
-function tab(group,name){const root=group==='instituto'?'page-instituto':'page-informatica';$(`#${root} .tab-bar`).querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));$(`#${root}`).querySelectorAll('.tab-content').forEach(x=>x.classList.toggle('active',x.id==='tab-'+name))}
+function closeMobileMenu(){ $('#sidebar').classList.remove('mobile-open'); $('#mobileScrim')?.classList.remove('open'); document.body.classList.remove('menu-open'); $('#mobileMenu')?.setAttribute('aria-expanded','false'); $('#mobileMore')?.setAttribute('aria-expanded','false'); }
+function openPage(page){const target=$('#page-'+page);if(!target)return false;$('.page-view').forEach(x=>x.classList.toggle('active',x===target));$('.nav-item[data-page],#mobileDock [data-page]').forEach(x=>{const active=x.dataset.page===page;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('#pageName').textContent=({dashboard:'INICIO',instituto:'INSTITUTO',organizacion:'ORGANIZACIÓN',informatica:'INFORMÁTICA',musica:'MÚSICA',notas:'NOTAS Y ARCHIVOS',actividad:'CENTRO DE ACTIVIDAD',configuracion:'CONFIGURACIÓN',acerca:'ACERCA DE'})[page]||page.toUpperCase();closeMobileMenu();window.scrollTo({top:0,behavior:'smooth'});return true}
+function tab(group,name){const rootId=group==='instituto'?'page-instituto':group==='informatica'?'page-informatica':null;if(!rootId)return false;const root=$('#'+rootId),bar=root?.querySelector('.tab-bar'),content=root?.querySelector('#tab-'+name);if(!bar||!content)return false;bar.querySelectorAll('.tab').forEach(x=>{const active=x.dataset.tab===name;x.classList.toggle('active',active);x.setAttribute('aria-selected',String(active));x.setAttribute('tabindex',active?'0':'-1')});root.querySelectorAll('.tab-content').forEach(x=>x.classList.toggle('active',x===content));return true}
 function modal(title,fields,initial,onSave){$('#modalTitle').textContent=title;$('#modalFields').innerHTML=fields.map(f=>fieldHTML(f,initial?.[f.name])).join('');modalSave=onSave;$('#modalBackdrop').classList.add('open')}
 function fieldHTML(f,v){let val=v??f.value??'';let html='';if(f.type==='textarea')html=`<textarea name="${f.name}" ${f.required?'required':''} placeholder="${esc(f.placeholder||'')}">${esc(val)}</textarea>`;else if(f.type==='select')html=`<select name="${f.name}" ${f.required?'required':''}>${f.options.map(o=>`<option value="${esc(o)}" ${String(val)===String(o)?'selected':''}>${esc(o)}</option>`).join('')}</select>`;else html=`<input name="${f.name}" type="${f.type||'text'}" value="${esc(val)}" ${f.required?'required':''} placeholder="${esc(f.placeholder||'')}" ${f.step?`step="${f.step}"`:''}>`;return `<label class="field ${f.full?'full':''}">${esc(f.label)}${html}</label>`}
 function closeModal(){$('#modalBackdrop').classList.remove('open');modalSave=null}
@@ -537,8 +537,8 @@ function importData(file){let r=new FileReader();r.onload=()=>{try{let parsed=JS
 // Navigation and tabs
 $('#sidebar').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)openPage(b.dataset.page)});
 $$('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
-$('#collapseSidebar').onclick=()=>document.body.classList.toggle('collapsed');
-function toggleMobileMenu(){const opening=!$('#sidebar').classList.contains('mobile-open');$('#sidebar').classList.toggle('mobile-open',opening);$('#mobileScrim').classList.toggle('open',opening);document.body.classList.toggle('menu-open',opening)}
+$('#collapseSidebar').onclick=()=>{const collapsed=document.body.classList.toggle('collapsed');$('#collapseSidebar').setAttribute('aria-expanded',String(!collapsed));$('#collapseSidebar').title=collapsed?'Expandir menú':'Contraer menú'};
+function toggleMobileMenu(){const opening=!$('#sidebar').classList.contains('mobile-open');$('#sidebar').classList.toggle('mobile-open',opening);$('#mobileScrim').classList.toggle('open',opening);document.body.classList.toggle('menu-open',opening);$('#mobileMenu').setAttribute('aria-expanded',String(opening));$('#mobileMore').setAttribute('aria-expanded',String(opening))}
 $('#mobileMenu').onclick=toggleMobileMenu;$('#mobileMore').onclick=toggleMobileMenu;$('#mobileScrim').onclick=closeMobileMenu;$('#mobileDock').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)openPage(b.dataset.page)});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobileMenu()});
 $$('[data-tabs]').forEach(bar=>bar.addEventListener('click',e=>{let b=e.target.closest('[data-tab]');if(b)tab(bar.dataset.tabs,b.dataset.tab)}));
 $('#editSchedule').onclick=$('#editSchedule2').onclick=editSchedule;
