@@ -106,6 +106,61 @@ body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
 .local-setup-card{max-width:390px}
 
 </style>
+
+  <style id="nexus-tablet-landscape">
+    /* Tablet landscape: use the available width instead of keeping the desktop proportions. */
+    @media (min-width: 761px) and (max-width: 1100px) and (orientation: landscape) {
+      .sidebar {
+        width: 218px;
+        padding: 20px 14px 14px;
+      }
+      .main-area,
+      .collapsed .main-area {
+        margin-left: 218px;
+        padding: 0 20px 20px;
+      }
+      .topbar {
+        height: 66px;
+        gap: 12px;
+      }
+      .global-search input,
+      .search-field input {
+        width: 125px;
+      }
+      .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+      }
+      .dashboard-grid > .panel,
+      .welcome-panel,
+      .weather-panel {
+        grid-column: span 1 !important;
+      }
+      .schedule-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .page-view {
+        padding-top: 24px;
+      }
+      .page-heading {
+        margin-bottom: 19px;
+      }
+      .panel {
+        padding: 15px;
+      }
+    }
+
+    @media (min-width: 961px) and (max-width: 1100px) and (orientation: landscape) {
+      .dashboard-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .schedule-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  </style>
+
 </head>
 <body class="local-locked">
   <button id="installApp" class="install-app-btn" type="button" hidden>⬇ Instalar NEXUS HUB</button>
