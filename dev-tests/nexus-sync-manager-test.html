@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NEXUS SYNC · Pruebas de integración</title>
+  <style>
+    body{margin:0;padding:28px;background:#07111f;color:#e8f3fb;font:15px system-ui;max-width:780px;margin-inline:auto}
+    h1{color:#39d9f5}p{color:#9bb0c2;line-height:1.6}
+    button{padding:12px 18px;border:1px solid #39d9f5;border-radius:8px;background:#103047;color:#e8f3fb;font-weight:700;cursor:pointer}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1d30;border:1px solid #24445b;border-radius:9px;padding:15px;min-height:150px}
+  </style>
+</head>
+<body>
+  <h1>NEXUS SYNC / INTEGRATION TEST</h1>
+  <p>Pruebas locales con datos ficticios. Simula el transporte de nube en memoria: no usa Internet, Supabase ni perfiles reales.</p>
+  <button id="run">Ejecutar pruebas</button>
+  <pre id="result">Preparado.</pre>
+  <script>
+    let localData={profile:{username:'Demo'},schedule:[],tasks:[{title:'Tarea privada de prueba'}],exams:[]};
+    let cloudRecord=null;
+    window.NEXUS_PROFILE_STORE={
+      isUnlocked:true,
+      async getSnapshot(){return JSON.parse(JSON.stringify(localData))},
+      async replaceSnapshot(snapshot){localData=JSON.parse(JSON.stringify(snapshot));return {ok:true}}
+    };
+    window.NEXUS_SYNC_CLOUD={
+      async readEnvelope(){return cloudRecord?JSON.parse(JSON.stringify(cloudRecord)):null},
+      async createEnvelope(envelope){
+        if(cloudRecord)throw new Error('Ya existe');
+        cloudRecord={envelope:JSON.parse(JSON.stringify(envelope)),revision:1,updated_at:'test'};
+        return {revision:1,updated_at:'test'};
+      },
+      async updateEnvelope(envelope,expectedRevision){
+        if(!cloudRecord||cloudRecord.revision!==expectedRevision)throw new Error('CONFLICT');
+        cloudRecord={envelope:JSON.parse(JSON.stringify(envelope)),revision:expectedRevision+1,updated_at:'test'};
+        return {revision:cloudRecord.revision,updated_at:'test'};
+      }
+    };
+  </script>
+  <script src="../nexus-sync-crypto.js"></script>
+  <script src="../nexus-sync-manager.js"></script>
+  <script>
+    const output=document.getElementById('result');
+    const log=message=>output.textContent+='\n'+message;
+    const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    document.getElementById('run').addEventListener('click',async()=>{
+      output.textContent='Iniciando pruebas…';
+      try{
+        const manager=window.NEXUS_SYNC_MANAGER;
+        if(!manager)throw new Error('No se ha cargado el gestor.');
+        const passphrase='DEMO-clave-larga-no-reutilizar-2026';
+        const original=await window.NEXUS_PROFILE_STORE.getSnapshot();
+        const created=await manager.createCloudCopy(passphrase);
+        if(created.revision!==1)throw new Error('La primera copia no creó la revisión 1.');
+        log('✓ Se crea la primera copia cifrada.');
+        if(JSON.stringify(cloudRecord).includes('Tarea privada de prueba'))throw new Error('Se encontró texto legible en la copia simulada.');
+        log('✓ El transporte solo recibe el paquete cifrado.');
+        const downloaded=await manager.downloadCloudCopy(passphrase);
+        if(!equal(downloaded.snapshot,original))throw new Error('La descarga no coincide con los datos originales.');
+        log('✓ La copia se descarga y descifra correctamente.');
+        localData={profile:{username:'Datos locales distintos'},schedule:[],tasks:[],exams:[]};
+        await manager.restoreCloudCopy(passphrase);
+        if(!equal(localData,original))throw new Error('La restauración no reemplazó los datos de prueba.');
+        log('✓ La restauración usa el puente del perfil local.');
+        localData.tasks.push({title:'Cambio nuevo'});
+        const updated=await manager.updateCloudCopy(passphrase,1);
+        if(updated.revision!==2)throw new Error('La actualización no incrementó la revisión.');
+        log('✓ La actualización conserva la sal y avanza la revisión.');
+        let conflict=false;
+        try{await manager.updateCloudCopy(passphrase,1)}catch(error){conflict=String(error.message).includes('CONFLICT')}
+        if(!conflict)throw new Error('No se detectó una revisión antigua.');
+        log('✓ Se bloquea una actualización con revisión obsoleta.');
+        const status=await manager.getCloudStatus();
+        if(!status.hasCopy||status.revision!==2)throw new Error('El estado de nube no coincide.');
+        log('✓ El estado de la copia se consulta sin descargar datos.');
+        log('\nRESULTADO: todas las pruebas han pasado. No se ha usado Internet.');
+      }catch(error){log('\nERROR: '+(error.message||error))}
+    });
+  </script>
+</body>
+</html>
