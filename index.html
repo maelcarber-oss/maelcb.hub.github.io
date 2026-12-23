@@ -364,7 +364,7 @@ body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
           <article class="panel settings-card"><h2>Apariencia</h2><p class="muted">Ajusta la interfaz a tu gusto.</p><label>Tema<select id="settingTheme"><option value="dark">Oscuro</option><option value="light">Claro</option></select></label><label>Color principal<select id="settingAccent"><option value="cyan">Cian eléctrico</option><option value="blue">Azul tecnológico</option><option value="violet">Violeta</option><option value="green">Verde terminal</option></select></label><button class="primary-btn" id="saveAppearance">Aplicar apariencia</button></article>
           <article class="panel settings-card"><h2>Módulos del dashboard</h2><p class="muted">Activa o desactiva widgets.</p><div id="widgetSettings" class="toggle-list"></div></article>
           <article class="panel settings-card"><h2>Notificaciones</h2><p class="muted">Avisos dentro de la aplicación.</p><label class="switch-row">Mostrar avisos de tareas <input type="checkbox" id="notifyTasks"></label><label class="switch-row">Avisar de exámenes próximos <input type="checkbox" id="notifyExams"></label><label class="switch-row">Avisar de eventos <input type="checkbox" id="notifyEvents"></label><button class="primary-btn" id="saveNotifications">Guardar preferencias</button></article>
-          <article class="panel settings-card"><h2>Compartir y transferir datos</h2><p class="muted">Crea un archivo para pasar tus datos entre móvil y portátil.</p><div class="button-stack"><button class="secondary-btn" id="exportData">↓ Crear archivo de datos (.json)</button><label class="secondary-btn file-label">↑ Cargar datos desde archivo<input type="file" id="importData" accept=".json,application/json"></label><button class="danger-outline" id="resetData">Restaurar ajustes iniciales</button></div><small class="muted">El archivo incluye tus datos de NEXUS HUB. Al importarlo, reemplazará los datos de este dispositivo.</small></article>
+          <article class="panel settings-card"><h2>Compartir y transferir datos</h2><p class="muted">Crea un archivo para pasar tus datos entre móvil y portátil.</p><div class="button-stack"><button class="secondary-btn" id="exportData">↓ Crear archivo de datos (.json)</button><label class="secondary-btn file-label">↑ Cargar datos desde archivo<input type="file" id="importData" accept=".json,application/json"></label><button class="danger-outline" id="resetData">Restaurar ajustes iniciales</button></div><small class="muted">El archivo JSON contiene tus datos en texto legible: guárdalo en un lugar privado. Antes de importar, se descargará una copia de los datos actuales.</small></article>
           <article class="panel settings-card"><h2>Estado del sistema</h2><div class="system-info"><span>Versión</span><b>2.0.0</b><span>Almacenamiento</span><b>LocalStorage</b><span>Asistente MAI</span><b>Comandos locales</b><span>API meteorológica</span><b>Open-Meteo</b></div></article>
         </div>
       </section>
@@ -532,8 +532,52 @@ function maiReply(msg){let q=msg.toLowerCase().trim();if(/deber|tarea.*pendiente
 function sendMai(text){if(!text.trim())return;let box=$('#maiMessages');box.insertAdjacentHTML('beforeend',`<div class="mai-message user"><b>TÚ</b><p>${esc(text)}</p></div>`);let reply=maiReply(text);box.insertAdjacentHTML('beforeend',`<div class="mai-message bot"><b>MAI</b><p>${esc(reply)}</p></div>`);box.scrollTop=box.scrollHeight}
 function openMai(){$('#maiDrawer').classList.add('open');$('#maiInput').focus()}
 function globalSearch(q){let box=$('#searchResults');if(!q.trim()){box.classList.remove('open');return}let entries=[];const add=(arr,type)=>arr.forEach(x=>{let title=x.title||x.name||x.subject||'';let sub=x.subject||x.description||x.date||type;if((title+' '+sub+' '+(x.content||'')).toLowerCase().includes(q.toLowerCase()))entries.push({title,sub,type,page:type==='Deberes'||type==='Exámenes'||type==='Calificaciones'?'instituto':type==='Proyectos'||type==='Ideas'?'informatica':type==='Tareas'||type==='Eventos'?'organizacion':type==='Canciones'?'musica':'notas'})});add(data.homework,'Deberes');add(data.exams,'Exámenes');add(data.grades,'Calificaciones');add(data.tasks,'Tareas');add(data.events,'Eventos');add(data.projects,'Proyectos');add(data.ideas,'Ideas');add(data.songs,'Canciones');add(data.notes,'Notas');box.innerHTML=entries.length?entries.slice(0,12).map((x,i)=>`<div class="search-result" data-search-index="${i}"><b>${esc(x.title)}</b><small>${esc(x.type)} · ${esc(x.sub)}</small></div>`).join(''):'<div class="empty-state">No se han encontrado resultados.</div>';box.classList.add('open');box.querySelectorAll('[data-search-index]').forEach(b=>b.onclick=()=>{openPage(entries[Number(b.dataset.searchIndex)].page);box.classList.remove('open');$('#globalSearch').value=''})}
-function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`nexus-hub-backup-${today()}.json`;a.click();URL.revokeObjectURL(url);toast('Copia de seguridad exportada.')}
-function importData(file){let r=new FileReader();r.onload=()=>{try{let parsed=JSON.parse(r.result);if(!parsed||typeof parsed!=='object'||!parsed.profile||!parsed.schedule)throw Error();if(!confirm('ATENCIÓN: Se borrarán y reemplazarán todos tus datos en este dispositivo por los del archivo seleccionado. Esta acción no se puede deshacer. ¿Quieres continuar?'))return;data={...defaults(),...parsed};data.widgets={...defaults().widgets,...(parsed.widgets||{})};data.widgetOrder=Array.isArray(parsed.widgetOrder)?parsed.widgetOrder:defaults().widgetOrder;data.gamification={...defaults().gamification,...(parsed.gamification||{})};save();toast('Datos importados correctamente.')}catch{toast('Archivo JSON no válido para NEXUS HUB.')}};r.readAsText(file)}
+function downloadDataBackup(snapshot, prefix='nexus-hub-backup'){
+  const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`${prefix}-${today()}.json`;
+  document.body.appendChild(a);a.click();a.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function exportData(){downloadDataBackup(data);toast('Copia de seguridad exportada. Guárdala en un lugar privado.')}
+function validBackup(parsed){
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return false;
+  if(!parsed.profile||typeof parsed.profile!=='object'||Array.isArray(parsed.profile))return false;
+  if(!Array.isArray(parsed.schedule))return false;
+  const objectKeys=['appearance','notifications','widgets','gamification'];
+  if(objectKeys.some(key=>parsed[key]!==undefined&&(!parsed[key]||typeof parsed[key]!=='object'||Array.isArray(parsed[key]))))return false;
+  const arrayKeys=['homework','exams','grades','tasks','goals','events','quickNotes','projects','snippets','ideas','tools','songs','playlists','notes','widgetOrder'];
+  if(arrayKeys.some(key=>parsed[key]!==undefined&&!Array.isArray(parsed[key])))return false;
+  if(parsed.schedule.some(day=>!day||typeof day!=='object'||Array.isArray(day)||!Array.isArray(day.periods)))return false;
+  if(parsed.gamification?.activity!==undefined&&!Array.isArray(parsed.gamification.activity))return false;
+  return true;
+}
+function importData(file){
+  if(!file)return;
+  if(file.size>10*1024*1024){toast('El archivo supera el límite de 10 MB.');return;}
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const parsed=JSON.parse(reader.result);
+      if(!validBackup(parsed))throw Error('invalid backup');
+      if(!confirm('ATENCIÓN: Los datos del archivo reemplazarán los de este dispositivo. Antes de importar, NEXUS HUB descargará una copia de seguridad de los datos actuales. ¿Quieres continuar?'))return;
+      downloadDataBackup(data,'nexus-hub-antes-de-importar');
+      const base=defaults();
+      data={...base,...parsed};
+      data.profile={...base.profile,...parsed.profile};
+      data.appearance={...base.appearance,...(parsed.appearance||{})};
+      data.notifications={...base.notifications,...(parsed.notifications||{})};
+      data.widgets={...base.widgets,...(parsed.widgets||{})};
+      data.widgetOrder=Array.isArray(parsed.widgetOrder)?parsed.widgetOrder:base.widgetOrder;
+      data.gamification={...base.gamification,...(parsed.gamification||{})};
+      data.gamification.activity=Array.isArray(data.gamification.activity)?data.gamification.activity:[];
+      save();
+      toast('Datos importados. Se ha descargado una copia anterior.');
+    }catch{toast('Archivo JSON no válido para NEXUS HUB. No se han cambiado tus datos.')}
+  };
+  reader.onerror=()=>toast('No se pudo leer el archivo. No se han cambiado tus datos.');
+  reader.readAsText(file);
+}
 // Navigation and tabs
 $('#sidebar').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)openPage(b.dataset.page)});
 $$('[data-go]').forEach(b=>b.onclick=()=>openPage(b.dataset.go));
