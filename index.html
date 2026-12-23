@@ -474,6 +474,46 @@ let data=load(), modalSave=null;
 data.widgets={...defaults().widgets,...(data.widgets||{})};data.widgetOrder=Array.isArray(data.widgetOrder)?data.widgetOrder:defaults().widgetOrder;data.gamification={xp:0,streak:0,lastActiveDate:'',activity:[],focusSessions:0,...(data.gamification||{})};data.gamification.activity=Array.isArray(data.gamification.activity)?data.gamification.activity:[];
 function load(){try{return {...defaults(),...JSON.parse(sessionStorage.getItem(KEY)||'{}')}}catch{return defaults()}}
 function save(){sessionStorage.setItem(KEY,JSON.stringify(data));renderAll();window.dispatchEvent(new Event('maelhub:datachange'))}
+
+// Public, validated bridge used by NEXUS SYNC. It exposes snapshots only;
+// encryption keys and the local profile vault remain inside local-profile.js.
+window.NEXUS_APP_STORE = Object.freeze({
+  version: 1,
+  async getSnapshot() {
+    return JSON.parse(JSON.stringify(data));
+  },
+  replaceSnapshot(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot) ||
+        !snapshot.profile || typeof snapshot.profile !== 'object' ||
+        !Array.isArray(snapshot.schedule)) {
+      throw new Error('La copia no tiene la estructura de datos de NEXUS HUB.');
+    }
+    const listKeys = ['homework','exams','grades','tasks','goals','events','quickNotes',
+      'projects','snippets','ideas','tools','songs','playlists','notes'];
+    for (const key of listKeys) {
+      if (!Array.isArray(snapshot[key])) {
+        throw new Error('La copia no es válida: falta la lista «' + key + '».');
+      }
+    }
+    for (const key of ['appearance','notifications','widgets','gamification']) {
+      if (!snapshot[key] || typeof snapshot[key] !== 'object' || Array.isArray(snapshot[key])) {
+        throw new Error('La copia no es válida: falta la sección «' + key + '».');
+      }
+    }
+    if (!Array.isArray(snapshot.widgetOrder)) {
+      throw new Error('La copia no es válida: el orden de los paneles está dañado.');
+    }
+    const safeCopy = JSON.parse(JSON.stringify(snapshot));
+    data = { ...defaults(), ...safeCopy };
+    data.widgets = { ...defaults().widgets, ...data.widgets };
+    data.widgetOrder = Array.isArray(data.widgetOrder) ? data.widgetOrder : defaults().widgetOrder;
+    data.gamification = { ...defaults().gamification, ...data.gamification };
+    data.gamification.activity = Array.isArray(data.gamification.activity)
+      ? data.gamification.activity : [];
+    save();
+    return { ok: true };
+  }
+});
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;$('#toastStack').append(el);setTimeout(()=>el.remove(),3000)}
 function closeMobileMenu(){ $('#sidebar').classList.remove('mobile-open'); $('#mobileScrim')?.classList.remove('open'); document.body.classList.remove('menu-open'); $('#mobileMenu')?.setAttribute('aria-expanded','false'); $('#mobileMore')?.setAttribute('aria-expanded','false'); }
 function openPage(page){const target=$('#page-'+page);if(!target)return false;$('.page-view').forEach(x=>x.classList.toggle('active',x===target));$('.nav-item[data-page],#mobileDock [data-page]').forEach(x=>{const active=x.dataset.page===page;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$('#pageName').textContent=({dashboard:'INICIO',instituto:'INSTITUTO',organizacion:'ORGANIZACIÓN',informatica:'INFORMÁTICA',musica:'MÚSICA',notas:'NOTAS Y ARCHIVOS',actividad:'CENTRO DE ACTIVIDAD',configuracion:'CONFIGURACIÓN',acerca:'ACERCA DE'})[page]||page.toUpperCase();closeMobileMenu();window.scrollTo({top:0,behavior:'smooth'});return true}
