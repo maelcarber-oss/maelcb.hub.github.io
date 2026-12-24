@@ -6,6 +6,11 @@ const CORE = [
   './manifest.webmanifest',
   './icon.svg',
   './local-profile.js',
+  './nexus-sync-config.js',
+  './nexus-sync-crypto.js',
+  './nexus-sync-cloud.js',
+  './nexus-sync-manager.js',
+  './nexus-sync-ui.js',
   './privacy.html'
 ];
 
