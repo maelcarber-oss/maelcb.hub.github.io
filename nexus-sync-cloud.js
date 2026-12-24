@@ -112,9 +112,11 @@
     if (!envelope || envelope.version !== 1 ||
         envelope.algorithm !== 'AES-GCM-256' ||
         envelope.kdf !== 'PBKDF2-SHA-256' ||
+        envelope.iterations !== 310000 ||
         typeof envelope.salt !== 'string' ||
         typeof envelope.iv !== 'string' ||
-        typeof envelope.ciphertext !== 'string') {
+        typeof envelope.ciphertext !== 'string' ||
+        !envelope.salt || !envelope.iv || !envelope.ciphertext) {
       throw new Error('Solo se pueden enviar paquetes NEXUS cifrados compatibles.');
     }
   }
