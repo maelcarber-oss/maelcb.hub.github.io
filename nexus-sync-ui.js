@@ -59,12 +59,15 @@
     grid.appendChild(panel);
     $('nexusSyncSignUp').onclick = () => run(async () => {
       const result = await window.NEXUS_SYNC_CLOUD.signUp($('nexusSyncEmail').value, $('nexusSyncAccountPassword').value);
+      if (result.error) throw result.error;
+      $('nexusSyncAccountPassword').value = '';
       if (result.data?.session) show('Cuenta creada y sesión iniciada.', 'success');
       else show('Solicitud enviada. Revisa el correo para confirmar la cuenta antes de iniciar sesión.', 'success');
     });
     $('nexusSyncSignIn').onclick = () => run(async () => {
       const result = await window.NEXUS_SYNC_CLOUD.signIn($('nexusSyncEmail').value, $('nexusSyncAccountPassword').value);
       if (result.error) throw result.error;
+      $('nexusSyncAccountPassword').value = '';
       show('Sesión iniciada correctamente.', 'success');
     });
     $('nexusSyncSignOut').onclick = () => run(async () => {
