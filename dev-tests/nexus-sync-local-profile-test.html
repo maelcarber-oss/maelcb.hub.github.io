@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NEXUS HUB · Prueba de perfil local + SYNC</title>
+  <style>
+    :root{color-scheme:dark}*{box-sizing:border-box}
+    body{margin:0;padding:24px;background:#07111f;color:#e8f3fb;font:15px system-ui;max-width:1100px;margin-inline:auto}
+    h1{color:#39d9f5;margin:0 0 8px}p{color:#a9bdcd;line-height:1.55}
+    .warning{border:1px solid #8a7135;background:#2b2414;padding:14px;border-radius:10px;color:#ffe4a0}
+    .panel{background:#0d1d30;border:1px solid #24445b;border-radius:12px;padding:16px;margin:16px 0}
+    button{padding:11px 16px;border:1px solid #39d9f5;border-radius:8px;background:#103047;color:#e8f3fb;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    iframe{width:100%;height:720px;border:1px solid #24445b;border-radius:10px;background:#07111f}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06101c;border:1px solid #24445b;border-radius:9px;padding:15px;min-height:130px}
+    .muted{font-size:13px;color:#91a9bc}
+  </style>
+</head>
+<body>
+  <h1>NEXUS SYNC / PERFIL LOCAL REAL</h1>
+  <p>Esta prueba utiliza el código real de NEXUS HUB y su almacén local cifrado. La nube se simula únicamente en memoria.</p>
+  <div class="warning"><b>IMPORTANTE:</b> abre esta página exactamente en <code>http://localhost:8004/dev-tests/nexus-sync-local-profile-test.html</code>. El puerto 8004 crea un espacio de navegador separado de la web publicada y de la prueba anterior. Crea dentro un perfil FICTICIO; no uses tu usuario ni contraseña habituales. No marques «recordar dispositivo».</div>
+
+  <section class="panel">
+    <h2>1. Abre un perfil de prueba</h2>
+    <p>En el panel de abajo, crea un perfil ficticio (por ejemplo, usuario <b>nexustest</b>) con una contraseña de prueba. Si aparece la pantalla de configuración inicial, pulsa «Ahora no, entrar al panel».</p>
+    <iframe id="appFrame" title="NEXUS HUB en entorno local aislado" src="../index.html"></iframe>
+  </section>
+
+  <section class="panel">
+    <h2>2. Ejecuta la prueba de integración</h2>
+    <p>Cuando el panel de NEXUS HUB esté abierto dentro del marco anterior, pulsa el botón. Se comprobará la lectura, escritura cifrada, copia SYNC simulada, restauración y limpieza del dato temporal.</p>
+    <button id="run">Ejecutar prueba con perfil local</button>
+    <pre id="result">Esperando a que abras el perfil ficticio…</pre>
+    <p class="muted">No se conecta a Internet, no usa Supabase y no modifica otros perfiles ni el almacenamiento de otros sitios/puertos.</p>
+  </section>
+
+  <script src="../nexus-sync-crypto.js"></script>
+  <script src="../nexus-sync-manager.js"></script>
+  <script>
+    const frame=document.getElementById('appFrame');
+    const output=document.getElementById('result');
+    const button=document.getElementById('run');
+    const log=message=>output.textContent+='\n'+message;
+    const clone=value=>JSON.parse(JSON.stringify(value));
+    const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+    if(location.hostname!=='localhost'||location.port!=='8004'){
+      output.textContent='BLOQUEADO: abre esta página en http://localhost:8004/dev-tests/nexus-sync-local-profile-test.html para mantener los datos de prueba aislados.';
+      button.disabled=true;
+    }
+
+    button.addEventListener('click',async()=>{
+      button.disabled=true;
+      output.textContent='Preparando prueba…';
+      let profile=null, original=null;
+      const marker='NEXUS_LOCAL_BRIDGE_TEST_ONLY';
+      const passphrase='DEMO-SYNC-LOCAL-TEST-KEY-2026';
+      let cleanupError=null;
+      try{
+        const app=frame.contentWindow;
+        profile=app?.NEXUS_PROFILE_STORE;
+        if(!profile?.isUnlocked)throw new Error('Primero crea e inicia sesión en el perfil ficticio dentro del panel superior.');
+        if(!app.NEXUS_APP_STORE?.getSnapshot||!app.NEXUS_APP_STORE?.replaceSnapshot)throw new Error('El almacén de datos de la aplicación no está disponible.');
+        if(!window.NEXUS_SYNC_CRYPTO||!window.NEXUS_SYNC_MANAGER)throw new Error('No se han cargado los módulos de NEXUS SYNC.');
+
+        window.NEXUS_PROFILE_STORE=profile;
+        let cloudRecord=null;
+        window.NEXUS_SYNC_CLOUD={
+          async readEnvelope(){return cloudRecord?clone(cloudRecord):null},
+          async createEnvelope(envelope){
+            if(cloudRecord)throw new Error('Ya existe una copia simulada.');
+            cloudRecord={envelope:clone(envelope),revision:1,updated_at:'LOCAL TEST'};
+            return {revision:1,updated_at:'LOCAL TEST'};
+          },
+          async updateEnvelope(envelope,expectedRevision){
+            if(!cloudRecord||cloudRecord.revision!==expectedRevision)throw new Error('CONFLICT: revisión obsoleta');
+            cloudRecord={envelope:clone(envelope),revision:expectedRevision+1,updated_at:'LOCAL TEST'};
+            return {revision:cloudRecord.revision,updated_at:'LOCAL TEST'};
+          }
+        };
+
+        original=await profile.getSnapshot();
+        if(!Array.isArray(original.tasks))throw new Error('El perfil no contiene la lista de tareas esperada.');
+        log('✓ El perfil local real está desbloqueado y permite leer los datos.');
+
+        const modified=clone(original);
+        modified.tasks.push({id:'nexus-sync-local-test',title:marker,description:'Dato temporal de prueba'});
+        await profile.replaceSnapshot(modified);
+        const afterWrite=await profile.getSnapshot();
+        if(!afterWrite.tasks.some(item=>item.title===marker))throw new Error('El dato temporal no aparece tras escribir.');
+        log('✓ El puente escribe cambios en el almacén real de NEXUS HUB.');
+
+        const vault=localStorage.getItem('nexusHubLocalProfiles_v1')||'';
+        if(vault.includes(marker))throw new Error('El dato de prueba aparece en texto legible dentro del almacén local.');
+        log('✓ El almacén de perfiles no contiene el dato temporal en texto legible.');
+
+        const created=await window.NEXUS_SYNC_MANAGER.createCloudCopy(passphrase);
+        if(created.revision!==1||!cloudRecord)throw new Error('No se creó la copia SYNC simulada.');
+        if(JSON.stringify(cloudRecord).includes(marker))throw new Error('La copia simulada contiene datos sin cifrar.');
+        log('✓ NEXUS SYNC crea una copia cifrada desde el perfil local real.');
+
+        const changedAgain=clone(afterWrite);
+        changedAgain.tasks=changedAgain.tasks.filter(item=>item.title!==marker);
+        changedAgain.tasks.push({id:'local-only-test',title:'CAMBIO LOCAL TEMPORAL'});
+        await profile.replaceSnapshot(changedAgain);
+        await window.NEXUS_SYNC_MANAGER.restoreCloudCopy(passphrase);
+        const restored=await profile.getSnapshot();
+        if(!restored.tasks.some(item=>item.title===marker))throw new Error('La restauración no recuperó la copia SYNC.');
+        if(restored.tasks.some(item=>item.title==='CAMBIO LOCAL TEMPORAL'))throw new Error('La restauración no reemplazó el estado temporal local.');
+        log('✓ SYNC restaura la copia descifrada en el perfil local real.');
+
+        const persistedVault=localStorage.getItem('nexusHubLocalProfiles_v1')||'';
+        if(persistedVault.includes(marker))throw new Error('Tras restaurar, el almacén local contiene el marcador en texto legible.');
+        log('✓ La restauración vuelve a guardarse cifrada en el perfil local.');
+
+        await profile.replaceSnapshot(original);
+        const finalSnapshot=await profile.getSnapshot();
+        if(!equal(finalSnapshot,original))throw new Error('La limpieza final no ha devuelto el perfil de prueba a su estado inicial.');
+        log('✓ Se ha restaurado el estado inicial del perfil ficticio; no quedan cambios temporales.');
+        log('\nRESULTADO: todas las pruebas del puente local han pasado. No se ha usado Internet.');
+      }catch(error){
+        log('\nERROR: '+(error.message||error));
+        if(profile&&original){
+          try{await profile.replaceSnapshot(original);log('✓ Se ha intentado restaurar el estado inicial del perfil de prueba.')}
+          catch(cleanError){cleanupError=cleanError;log('ATENCIÓN: no se pudo restaurar automáticamente: '+(cleanError.message||cleanError));}
+        }
+      }finally{
+        button.disabled=false;
+      }
+    });
+  </script>
+</body>
+</html>
