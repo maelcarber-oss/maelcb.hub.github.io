@@ -455,10 +455,10 @@ body.local-locked>*:not(#localAuthGate){visibility:hidden!important}
   </section>
   <div class="modal-backdrop" id="modalBackdrop"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><span class="eyebrow">NEXUS HUB / EDITOR</span><h2 id="modalTitle">Editar elemento</h2></div><button class="icon-btn" id="closeModal" aria-label="Cerrar">×</button></div><form id="modalForm"><div id="modalFields" class="modal-fields"></div><div class="modal-actions"><button type="button" class="secondary-btn" id="cancelModal">Cancelar</button><button type="submit" class="primary-btn">Guardar cambios</button></div></form></section></div>
 
-  <button class="mai-float" id="maiFloat" title="Activar IA.Nex · Alt + J" aria-label="Abrir IA.Nex"><span>✳</span><small>MAI</small></button>
+  <button class="mai-float" id="maiFloat" title="Abrir IA.Nex · Alt + J" aria-label="Abrir IA.Nex"><span>✳</span><small>NEX</small></button>
   <div class="toast-stack" id="toastStack"></div>
   <div class="search-results" id="searchResults"></div>
-  <aside class="mai-drawer" id="maiDrawer"><div class="mai-head"><div class="mai-avatar large">M<span></span></div><div><b>IA.Nex</b><small>LOCAL COMMAND ASSISTANT</small></div><button class="icon-btn" id="closeMai">×</button></div><div class="mai-state"><span class="pulse"></span> SISTEMA LISTO <span class="mode-label">RULE-BASED</span></div><div class="mai-messages" id="maiMessages"><div class="mai-message bot"><b>IA.Nex</b><p>Hola. Soy IA.Nex, el asistente de NEXUS HUB. Puedo consultar y modificar los datos guardados en NEXUS HUB mediante comandos programados.</p><small>Prueba: «¿Qué deberes tengo pendientes?»</small></div></div><div class="mai-suggestions"><button data-command="¿Qué deberes tengo pendientes?">Deberes pendientes</button><button data-command="¿Cuándo es mi próximo examen?">Próximo examen</button><button data-command="Abre mi horario">Abrir horario</button></div><form id="maiForm" class="mai-input"><input id="maiInput" placeholder="Escribe un comando..." autocomplete="off"><button type="submit">➤</button></form><div class="mai-disclaimer">MAI funciona con reglas JavaScript locales. No es una IA conectada.</div></aside>
+  <aside class="mai-drawer" id="maiDrawer"><div class="mai-head"><div class="mai-avatar large">N<span></span></div><div><b>IA.Nex</b><small>LOCAL GENERATIVE ASSISTANT</small></div><button class="icon-btn" id="closeMai">×</button></div><div class="mai-state"><span class="pulse"></span> <span id="maiConnection">COMPROBANDO CONEXIÓN LOCAL…</span> <span class="mode-label" id="maiMode">QWEN · LOCAL</span></div><div class="mai-messages" id="maiMessages"><div class="mai-message bot"><b>IA.Nex</b><p>¡Hola! Soy IA.Nex, el asistente de NEXUS HUB. Puedo conversar contigo y ayudarte con tecnología, programación y otras dudas. También tengo comandos para consultar algunas secciones de tu HUB.</p><small>La IA se ejecuta en tu portátil; el servidor local debe estar encendido.</small></div></div><div class="mai-suggestions"><button data-command="¿Qué deberes tengo pendientes?">Deberes pendientes</button><button data-command="¿Cuándo es mi próximo examen?">Próximo examen</button><button data-command="Abre mi horario">Abrir horario</button></div><form id="maiForm" class="mai-input"><input id="maiInput" placeholder="Pregúntale lo que quieras…" autocomplete="off"><button type="submit" aria-label="Enviar mensaje">➤</button></form><div class="mai-disclaimer">IA generativa local · Qwen 2.5 1.5B · No usa una API de pago ni envía tus mensajes a un servicio externo.</div></aside>
   <script>
 window.NEXUS_START_APP = () => {
 'use strict';
@@ -529,8 +529,85 @@ function renderGamification(){const v=levelInfo(),g=data.gamification;$('#levelN
  const feed=$('#activityFeed');feed.innerHTML=g.activity.length?g.activity.slice(0,12).map(a=>`<div class="activity-item"><div class="activity-symbol">${a.xp?'✦':'◈'}</div><div><b>${esc(a.title)}</b><small>${esc(a.detail)} · ${new Date(a.date).toLocaleString('es-ES',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>${a.xp?`<span class="activity-xp">+${a.xp} XP</span>`:''}</div>`).join(''):'<div class="empty-state">Todavía no hay actividad. Completa una tarea para empezar a ganar experiencia.</div>';
 }
 function addTask(title){data.tasks.push({id:uid(),title,description:'Añadida mediante IA.Nex',date:'',done:false});save()}
-function maiReply(msg){let q=msg.toLowerCase().trim();if(/deber|tarea.*pendiente|pendiente.*tarea/.test(q)){let list=data.homework.concat(data.tasks).filter(x=>!x.done);return list.length?'Tienes '+list.length+' elemento(s) pendiente(s):\n'+list.map(x=>'• '+x.title+(x.date?' — '+x.date:'')).join('\n'):'No tienes tareas pendientes. Buen trabajo.'}if(/pr[oó]ximo examen|cu[aá]ndo.*examen|examen.*pr[oó]ximo/.test(q)){let e=data.exams.filter(x=>x.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0];return e?`Tu próximo examen es ${e.title||e.subject} (${e.subject}) el ${e.date}. Temas: ${e.topics||'No has añadido el temario'}.`:'No tienes exámenes futuros registrados.'}if(/a[nñ]ade|crear|nueva tarea/.test(q)){let m=msg.match(/(?:añade|agrega|crear|nueva tarea)\s+(?:la tarea de\s+|tarea\s+)?(.+)/i);if(m){addTask(m[1].replace(/[.!?]$/,''));return `He añadido «${m[1]}» a Organización.`}return 'Dime el título de la tarea. Ejemplo: «Añade estudiar matemáticas».'}if(/horario/.test(q)){openPage('instituto');tab('instituto','horario');return 'He abierto tu horario del instituto.'}if(/guarda.*idea|idea.*inform[aá]tica/.test(q)){let m=msg.match(/(?:idea|informática)\s*(?:de|:)?\s*(.+)/i);if(m){data.ideas.push({id:uid(),title:m[1],category:'MAI',description:'Guardada mediante MAI'});save();return `Idea guardada en Informática: «${m[1]}».`}return 'Escribe la idea que quieres guardar.'}if(/abre.*(proyecto|inform[aá]tica)/.test(q)){openPage('informatica');return 'He abierto el laboratorio de Informática.'}if(/abre.*nota/.test(q)){openPage('notas');return 'He abierto Notas y archivos.'}if(/ayuda|qu[eé].*puedes hacer/.test(q))return 'Puedo añadir tareas («Añade estudiar matemáticas»), consultar deberes pendientes, decirte el próximo examen, guardar ideas en Informática y abrir tu horario, proyectos o notas.';return 'No reconozco ese comando todavía. Escribe «ayuda» para ver los comandos disponibles.'}
-function sendMai(text){if(!text.trim())return;let box=$('#maiMessages');box.insertAdjacentHTML('beforeend',`<div class="mai-message user"><b>TÚ</b><p>${esc(text)}</p></div>`);let reply=maiReply(text);box.insertAdjacentHTML('beforeend',`<div class="mai-message bot"><b>IA.Nex</b><p>${esc(reply)}</p></div>`);box.scrollTop=box.scrollHeight}
+function maiReply(msg){
+ const q=msg.toLowerCase().trim();
+ if(/deber|tarea.*pendiente|pendiente.*tarea/.test(q)){
+  const list=data.homework.concat(data.tasks).filter(x=>!x.done);
+  return list.length?'Tienes '+list.length+' elemento(s) pendiente(s):\n'+list.map(x=>'• '+x.title+(x.date?' — '+x.date:'')).join('\n'):'No tienes tareas pendientes. Buen trabajo.';
+ }
+ if(/pr[oó]ximo examen|cu[aá]ndo.*examen|examen.*pr[oó]ximo/.test(q)){
+  const e=data.exams.filter(x=>x.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return e?'Tu próximo examen es '+(e.title||e.subject)+' ('+e.subject+') el '+e.date+'. Temas: '+(e.topics||'No has añadido el temario')+'.':'No tienes exámenes futuros registrados.';
+ }
+ if(/horario/.test(q)){openPage('instituto');tab('instituto','horario');return 'He abierto tu horario del instituto.'}
+ if(/abre.*(proyecto|inform[aá]tica)/.test(q)){openPage('informatica');return 'He abierto el laboratorio de Informática.'}
+ if(/abre.*nota/.test(q)){openPage('notas');return 'He abierto Notas y archivos.'}
+ if(/ayuda|qu[eé].*puedes hacer/.test(q))return 'Puedo conversar contigo, ayudarte con tecnología y programación, consultar deberes pendientes, decirte el próximo examen y abrir tu horario, proyectos o notas. También puedo añadir tareas y guardar ideas si me lo confirmas.';
+ return null;
+}
+const maiHistory=[];
+function addMaiMessage(role,message){
+ const box=$('#maiMessages');
+ const item=document.createElement('div');
+ item.className='mai-message '+(role==='user'?'user':'bot');
+ const who=document.createElement('b');who.textContent=role==='user'?'TÚ':'IA.Nex';
+ const p=document.createElement('p');p.textContent=message;
+ item.append(who,p);box.append(item);box.scrollTop=box.scrollHeight;
+}
+async function checkMaiServer(){
+ const status=$('#maiConnection');
+ try{
+  const response=await fetch('http://127.0.0.1:8080/health',{cache:'no-store'});
+  if(!response.ok)throw new Error('Servidor local no disponible');
+  status.textContent='IA LOCAL CONECTADA';
+ }catch{status.textContent='SERVIDOR LOCAL DESCONECTADO'}
+}
+async function askLocalMai(message){
+ const system='Eres IA.Nex, el asistente integrado en NEXUS HUB. Responde siempre en español claro, con tono cercano, útil y natural. Ayuda especialmente con informática, programación, tecnología, organización y aprendizaje. Eres un modelo local pequeño: reconoce tus límites, no inventes datos y admite cuando no sabes algo. No afirmes que has consultado o cambiado tareas, exámenes, archivos ni ajustes: esas funciones pertenecen a comandos separados de NEXUS HUB. No inventes datos personales ni supongas que puedes ver la información de la aplicación. No ejecutes código ni acciones. Si el usuario pide una acción dentro de NEXUS HUB, explica que debe usar un comando compatible y confirmar la operación.';
+ const messages=[{role:'system',content:system},...maiHistory.slice(-10),{role:'user',content:message}];
+ const response=await fetch('http://127.0.0.1:8080/v1/chat/completions',{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({model:'qwen2.5-1.5b-instruct-q4_k_m.gguf',messages,temperature:0.65,max_tokens:320})
+ });
+ if(!response.ok)throw new Error('El servidor local respondió con HTTP '+response.status);
+ const result=await response.json();
+ const answer=result.choices?.[0]?.message?.content?.trim();
+ if(!answer)throw new Error('La IA no ha devuelto una respuesta.');
+ maiHistory.push({role:'user',content:message},{role:'assistant',content:answer});
+ if(maiHistory.length>20)maiHistory.splice(0,maiHistory.length-20);
+ return answer;
+}
+async function sendMai(message){
+ const prompt=String(message||'').trim();if(!prompt)return;
+ addMaiMessage('user',prompt);
+ $('#maiInput').disabled=true;
+ const submit=$('#maiForm button[type="submit"]');submit.disabled=true;
+ try{
+  let reply=null;
+  if(/a[nñ]ade|agrega|crear|nueva tarea|guarda.*idea|idea.*inform[aá]tica/i.test(prompt)){
+   if(!confirm('IA.Nex quiere modificar tus datos de NEXUS HUB. ¿Confirmas esta acción?'))reply='De acuerdo, no he cambiado nada.';
+   else{
+    const q=prompt.toLowerCase();
+    if(/a[nñ]ade|agrega|crear|nueva tarea/i.test(q)){
+     const match=prompt.match(/(?:añade|agrega|crear|nueva tarea)\s+(?:la tarea de\s+|tarea\s+)?(.+)/i);
+     if(match){addTask(match[1].replace(/[.!?]$/,''));reply='He añadido «'+match[1]+'» a Organización.';}
+     else reply='Dime el título. Por ejemplo: «Añade estudiar matemáticas».';
+    }else{
+     const match=prompt.match(/(?:idea|informática)\s*(?:de|:)?\s*(.+)/i);
+     if(match){data.ideas.push({id:uid(),title:match[1],category:'IA.Nex',description:'Guardada mediante IA.Nex'});save();reply='Idea guardada en Informática: «'+match[1]+'».'';}
+     else reply='Dime qué idea quieres guardar.';
+    }
+   }
+  }else reply=maiReply(prompt);
+  if(reply===null)reply=await askLocalMai(prompt);
+  addMaiMessage('assistant',reply);
+ }catch(error){
+  addMaiMessage('assistant','No he podido conectar con el modelo local. Comprueba que llama-server sigue abierto en tu portátil (127.0.0.1:8080) y vuelve a intentarlo.');
+  console.error('IA.Nex local:',error);
+ }finally{
+  $('#maiInput').disabled=false;submit.disabled=false;$('#maiInput').focus();
+ }
+}
 function openMai(){$('#maiDrawer').classList.add('open');$('#maiInput').focus()}
 function globalSearch(q){let box=$('#searchResults');if(!q.trim()){box.classList.remove('open');return}let entries=[];const add=(arr,type)=>arr.forEach(x=>{let title=x.title||x.name||x.subject||'';let sub=x.subject||x.description||x.date||type;if((title+' '+sub+' '+(x.content||'')).toLowerCase().includes(q.toLowerCase()))entries.push({title,sub,type,page:type==='Deberes'||type==='Exámenes'||type==='Calificaciones'?'instituto':type==='Proyectos'||type==='Ideas'?'informatica':type==='Tareas'||type==='Eventos'?'organizacion':type==='Canciones'?'musica':'notas'})});add(data.homework,'Deberes');add(data.exams,'Exámenes');add(data.grades,'Calificaciones');add(data.tasks,'Tareas');add(data.events,'Eventos');add(data.projects,'Proyectos');add(data.ideas,'Ideas');add(data.songs,'Canciones');add(data.notes,'Notas');box.innerHTML=entries.length?entries.slice(0,12).map((x,i)=>`<div class="search-result" data-search-index="${i}"><b>${esc(x.title)}</b><small>${esc(x.type)} · ${esc(x.sub)}</small></div>`).join(''):'<div class="empty-state">No se han encontrado resultados.</div>';box.classList.add('open');box.querySelectorAll('[data-search-index]').forEach(b=>b.onclick=()=>{openPage(entries[Number(b.dataset.searchIndex)].page);box.classList.remove('open');$('#globalSearch').value=''})}
 function downloadDataBackup(snapshot, prefix='nexus-hub-backup'){
@@ -661,6 +738,7 @@ const baseGlobalSearch=globalSearch;
 globalSearch=function(q){baseGlobalSearch(q);const box=$('#searchResults');if(!q.trim())return;const commands=[{title:'Abrir Dashboard',sub:'Comando del sistema',page:'dashboard'},{title:'Abrir Centro de actividad',sub:'Comando del sistema',page:'actividad'},{title:'Abrir Instituto',sub:'Comando del sistema',page:'instituto'},{title:'Abrir Organización',sub:'Comando del sistema',page:'organizacion'},{title:'Abrir Informática',sub:'Comando del sistema',page:'informatica'},{title:'Abrir Música',sub:'Comando del sistema',page:'musica'},{title:'Abrir Notas y archivos',sub:'Comando del sistema',page:'notas'},{title:'Abrir Configuración',sub:'Comando del sistema',page:'configuracion'}].filter(x=>x.title.toLowerCase().includes(q.toLowerCase()));if(commands.length){const start=box.querySelectorAll('[data-search-index]').length;box.insertAdjacentHTML('beforeend',commands.map((x,i)=>`<div class="search-result command-result" data-command-page="${x.page}"><b>⌘ ${x.title}</b><small>${x.sub}</small></div>`).join(''));box.querySelectorAll('[data-command-page]').forEach(b=>b.onclick=()=>{openPage(b.dataset.commandPage);box.classList.remove('open');$('#globalSearch').value=''})}};
 // JARVIS-style shortcut. Ctrl/Cmd+K opens universal search; Alt+J opens IA.Nex.
 document.addEventListener('keydown',e=>{if(e.altKey&&e.key.toLowerCase()==='j'){e.preventDefault();openMai()}});
+checkMaiServer();
 paintFocus();
 updateClock();setInterval(updateClock,1000);renderAll();if(data.profile.city)weather();
 };
