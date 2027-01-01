@@ -594,7 +594,7 @@ async function sendMai(message){
      else reply='Dime el título. Por ejemplo: «Añade estudiar matemáticas».';
     }else{
      const match=prompt.match(/(?:idea|informática)\s*(?:de|:)?\s*(.+)/i);
-     if(match){data.ideas.push({id:uid(),title:match[1],category:'IA.Nex',description:'Guardada mediante IA.Nex'});save();reply='Idea guardada en Informática: «'+match[1]+'».'';}
+     if(match){data.ideas.push({id:uid(),title:match[1],category:'IA.Nex',description:'Guardada mediante IA.Nex'});save();reply='Idea guardada en Informática: «'+match[1]+'».';}
      else reply='Dime qué idea quieres guardar.';
     }
    }
